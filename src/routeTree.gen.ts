@@ -14,9 +14,11 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as RecoverRouteImport } from './routes/recover'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppCategoriesRouteImport } from './routes/_app.categories'
+import { Route as AppInsightsRouteImport } from './routes/_app.insights'
 import { Route as AppIntegrationsRouteImport } from './routes/_app.integrations'
 import { Route as AppProfilesRouteImport } from './routes/_app.profiles'
 import { Route as AppTransactionsRouteImport } from './routes/_app.transactions'
+import { Route as ApiBudgetRouteImport } from './routes/api/budget'
 import { Route as ApiChannelsRouteImport } from './routes/api/channels'
 import { Route as ApiDataRouteImport } from './routes/api/data'
 import { Route as ApiDiscordRouteImport } from './routes/api/discord'
@@ -49,6 +51,11 @@ const AppCategoriesRoute = AppCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInsightsRoute = AppInsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppIntegrationsRoute = AppIntegrationsRouteImport.update({
   id: '/integrations',
   path: '/integrations',
@@ -63,6 +70,11 @@ const AppTransactionsRoute = AppTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiBudgetRoute = ApiBudgetRouteImport.update({
+  id: '/api/budget',
+  path: '/api/budget',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChannelsRoute = ApiChannelsRouteImport.update({
   id: '/api/channels',
@@ -105,9 +117,11 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/recover': typeof RecoverRoute
   '/categories': typeof AppCategoriesRoute
+  '/insights': typeof AppInsightsRoute
   '/integrations': typeof AppIntegrationsRoute
   '/profiles': typeof AppProfilesRoute
   '/transactions': typeof AppTransactionsRoute
+  '/api/budget': typeof ApiBudgetRoute
   '/api/channels': typeof ApiChannelsRoute
   '/api/data': typeof ApiDataRoute
   '/api/discord': typeof ApiDiscordRoute
@@ -120,9 +134,11 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/recover': typeof RecoverRoute
   '/categories': typeof AppCategoriesRoute
+  '/insights': typeof AppInsightsRoute
   '/integrations': typeof AppIntegrationsRoute
   '/profiles': typeof AppProfilesRoute
   '/transactions': typeof AppTransactionsRoute
+  '/api/budget': typeof ApiBudgetRoute
   '/api/channels': typeof ApiChannelsRoute
   '/api/data': typeof ApiDataRoute
   '/api/discord': typeof ApiDiscordRoute
@@ -138,9 +154,11 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/recover': typeof RecoverRoute
   '/_app/categories': typeof AppCategoriesRoute
+  '/_app/insights': typeof AppInsightsRoute
   '/_app/integrations': typeof AppIntegrationsRoute
   '/_app/profiles': typeof AppProfilesRoute
   '/_app/transactions': typeof AppTransactionsRoute
+  '/api/budget': typeof ApiBudgetRoute
   '/api/channels': typeof ApiChannelsRoute
   '/api/data': typeof ApiDataRoute
   '/api/discord': typeof ApiDiscordRoute
@@ -157,9 +175,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/recover'
     | '/categories'
+    | '/insights'
     | '/integrations'
     | '/profiles'
     | '/transactions'
+    | '/api/budget'
     | '/api/channels'
     | '/api/data'
     | '/api/discord'
@@ -172,9 +192,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/recover'
     | '/categories'
+    | '/insights'
     | '/integrations'
     | '/profiles'
     | '/transactions'
+    | '/api/budget'
     | '/api/channels'
     | '/api/data'
     | '/api/discord'
@@ -189,9 +211,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/recover'
     | '/_app/categories'
+    | '/_app/insights'
     | '/_app/integrations'
     | '/_app/profiles'
     | '/_app/transactions'
+    | '/api/budget'
     | '/api/channels'
     | '/api/data'
     | '/api/discord'
@@ -206,6 +230,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DocsRoute: typeof DocsRoute
   RecoverRoute: typeof RecoverRoute
+  ApiBudgetRoute: typeof ApiBudgetRoute
   ApiChannelsRoute: typeof ApiChannelsRoute
   ApiDataRoute: typeof ApiDataRoute
   ApiDiscordRoute: typeof ApiDiscordRoute
@@ -252,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCategoriesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/insights': {
+      id: '/_app/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof AppInsightsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/integrations': {
       id: '/_app/integrations'
       path: '/integrations'
@@ -272,6 +304,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/transactions'
       preLoaderRoute: typeof AppTransactionsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/budget': {
+      id: '/api/budget'
+      path: '/api/budget'
+      fullPath: '/api/budget'
+      preLoaderRoute: typeof ApiBudgetRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/channels': {
       id: '/api/channels'
@@ -327,6 +366,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppCategoriesRoute: typeof AppCategoriesRoute
+  AppInsightsRoute: typeof AppInsightsRoute
   AppIntegrationsRoute: typeof AppIntegrationsRoute
   AppProfilesRoute: typeof AppProfilesRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
@@ -335,6 +375,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppCategoriesRoute: AppCategoriesRoute,
+  AppInsightsRoute: AppInsightsRoute,
   AppIntegrationsRoute: AppIntegrationsRoute,
   AppProfilesRoute: AppProfilesRoute,
   AppTransactionsRoute: AppTransactionsRoute,
@@ -347,6 +388,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DocsRoute: DocsRoute,
   RecoverRoute: RecoverRoute,
+  ApiBudgetRoute: ApiBudgetRoute,
   ApiChannelsRoute: ApiChannelsRoute,
   ApiDataRoute: ApiDataRoute,
   ApiDiscordRoute: ApiDiscordRoute,

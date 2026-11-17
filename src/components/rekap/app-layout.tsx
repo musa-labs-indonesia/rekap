@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
+  ChartNoAxesCombined,
   Cable,
   CircleAlert,
   KeyRound,
@@ -111,6 +112,7 @@ function ShellContent() {
 
   const navigation = [
     { to: "/", label: "Dashboard", icon: LayoutDashboard, active: pathname === "/" },
+    { to: "/insights", label: "Analisis bulanan", icon: ChartNoAxesCombined, active: pathname.startsWith("/insights") },
     {
       to: "/transactions",
       label: "Transaksi",
