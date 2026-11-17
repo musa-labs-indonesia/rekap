@@ -66,3 +66,37 @@ export function spendingPatterns(expenses: Expense[], history = expenses) {
     .slice(0, 5);
   return { weekend, weekday, highestDay, repeated };
 }
+
+export function categoryBaseline(month: string, current: Expense[], history: Expense[], today = initialDate()) {
+  if (month <= "0001-03") return null;
+  const months = [3, 2, 1].map((offset) => {
+    const date = new Date(`${month}-01T00:00:00Z`);
+    date.setUTCMonth(date.getUTCMonth() - offset);
+    return date.toISOString().slice(0, 7);
+  });
+  const partial = month === today.slice(0, 7);
+  const day = partial
+    ? Math.min(Number(today.slice(-2)), ...months.map((value) => Number(monthRange(value, today).end.slice(-2))))
+    : null;
+  const inPeriod = (expense: Expense) => day === null || Number(dateString(expense.occurred_at).slice(-2)) <= day;
+  const currentTotals = new Map<string, { name: string; amount: number }>();
+  const priorTotals = new Map<string, Map<string, number>>();
+  for (const expense of current.filter(inPeriod)) {
+    const entry = currentTotals.get(expense.category_id) ?? { name: expense.category, amount: 0 };
+    entry.amount += expense.amount;
+    currentTotals.set(expense.category_id, entry);
+  }
+  for (const expense of history.filter(inPeriod)) {
+    const expenseMonth = dateString(expense.occurred_at).slice(0, 7);
+    if (!months.includes(expenseMonth)) continue;
+    const totals = priorTotals.get(expense.category_id) ?? new Map<string, number>();
+    totals.set(expenseMonth, (totals.get(expenseMonth) ?? 0) + expense.amount);
+    priorTotals.set(expense.category_id, totals);
+  }
+  const categories = [...currentTotals.entries()].map(([id, entry]) => {
+    const prior = priorTotals.get(id);
+    const average = prior?.size === 3 ? Math.round(months.reduce((sum, value) => sum + (prior.get(value) ?? 0), 0) / 3) : null;
+    return { ...entry, average, difference: average === null ? null : entry.amount - average };
+  }).sort((a, b) => Math.abs(b.difference ?? 0) - Math.abs(a.difference ?? 0) || b.amount - a.amount);
+  return { months, day, categories };
+}

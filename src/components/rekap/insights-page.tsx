@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { ApiError } from "./api";
 import { useApp } from "./app-provider";
 import { MonthFilter } from "./month-filter";
-import { comparisonPeriods, spendingPatterns, summarizeExpenses } from "./monthly-insights";
+import { categoryBaseline, comparisonPeriods, spendingPatterns, summarizeExpenses } from "./monthly-insights";
 import { PageHeader } from "./page-header";
 import { QueryError } from "./query-error";
 import { StatCard } from "./stat-card";
@@ -70,9 +70,13 @@ export function InsightsPage() {
   const historyDate = new Date(`${range.start}T00:00:00Z`);
   historyDate.setUTCMonth(historyDate.getUTCMonth() - 2);
   const historyStart = month <= "0001-02" ? "0001-01-01" : historyDate.toISOString().slice(0, 10);
+  const baselineDate = new Date(`${range.start}T00:00:00Z`);
+  baselineDate.setUTCMonth(baselineDate.getUTCMonth() - 3);
+  const baselineStart = month <= "0001-03" ? "0001-01-01" : baselineDate.toISOString().slice(0, 10);
   const current = useSpendData({ profileId: selectedProfileId, start: range.start, end: range.end, category: "", onUnauthorized: handleUnauthorized });
   const previous = useSpendData({ profileId: month === "0001-01" ? "" : selectedProfileId, start: periods.previous.start, end: periods.previous.end, category: "", onUnauthorized: handleUnauthorized });
   const history = useSpendData({ profileId: selectedProfileId, start: historyStart, end: range.end, category: "", onUnauthorized: handleUnauthorized });
+  const baselineHistory = useSpendData({ profileId: month <= "0001-03" ? "" : selectedProfileId, start: baselineStart, end: periods.previous.end, category: "", onUnauthorized: handleUnauthorized });
   const budget = useQuery({
     queryKey: ["budget", selectedProfileId, month],
     queryFn: () => budgetRequest(selectedProfileId, month),
@@ -85,6 +89,7 @@ export function InsightsPage() {
 
   const total = summarizeExpenses(current.expenses, range.end);
   const patterns = spendingPatterns(current.expenses, history.expenses);
+  const baseline = categoryBaseline(month, current.expenses, baselineHistory.expenses);
   const comparable = summarizeExpenses(current.expenses, periods.current.end);
   const prior = summarizeExpenses(previous.expenses, periods.previous.end);
   const changes = [...new Set([...comparable.categories.keys(), ...prior.categories.keys()])].map((id) => {
@@ -128,6 +133,15 @@ export function InsightsPage() {
                 <p>{difference === 0 ? "Pengeluaran tercatat sama dengan periode sebelumnya." : `Pengeluaran tercatat ${difference > 0 ? "naik" : "turun"} ${rupiah(Math.abs(difference))} (${percentage(Math.abs(difference), prior.total)}%) dibandingkan periode sebelumnya.`}</p>
                 {increase ? <p>Kenaikan kategori terbesar: {increase.name}, {rupiah(increase.difference)}.</p> : null}
                 {decrease ? <p>Penurunan kategori terbesar: {decrease.name}, {rupiah(-decrease.difference)}.</p> : null}
+              </>}
+            </CardContent>
+          </Card>
+          <Card className="[--card-spacing:var(--space-5)]">
+            <CardHeader><CardTitle>Rata-rata kategori</CardTitle><CardDescription>Pengeluaran kategori dibandingkan rata-rata tiga bulan sebelumnya. Hanya kategori dengan transaksi pada setiap bulan yang dibandingkan.</CardDescription></CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {baselineHistory.loading ? <p>Memuat rata-rata…</p> : baselineHistory.error ? <QueryError message={baselineHistory.error} onRetry={baselineHistory.reload} /> : !baseline ? <p>Riwayat tiga bulan sebelumnya tidak tersedia.</p> : !baseline.categories.length ? <p>Belum ada transaksi tercatat pada periode yang dibandingkan.</p> : <>
+                <p className="text-muted-foreground">{baseline.day ? `Perbandingan tanggal 1–${baseline.day} pada setiap bulan.` : "Perbandingan menggunakan bulan penuh."} Data transaksi yang belum dicatat tidak dapat diperhitungkan.</p>
+                <ul className="divide-y">{baseline.categories.map((item) => <li key={item.name} className="py-3 first:pt-0 last:pb-0"><span className="font-medium">{item.name}: </span>{item.average === null ? "Rata-rata tidak tersedia; transaksi belum tercatat pada setiap bulan sebelumnya." : item.amount === item.average ? `${rupiah(item.amount)}, sama dengan rata-rata.` : `${rupiah(item.amount)}, ${rupiah(Math.abs(item.amount - item.average))} ${item.amount > item.average ? "di atas" : "di bawah"} rata-rata ${rupiah(item.average)}.`}</li>)}</ul>
               </>}
             </CardContent>
           </Card>

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { comparisonPeriods, spendingPatterns, summarizeExpenses } from "./monthly-insights";
+import { categoryBaseline, comparisonPeriods, spendingPatterns, summarizeExpenses } from "./monthly-insights";
 import type { Expense } from "./api";
 
 it("compares equal elapsed days and caps the comparison at the shorter month", () => {
@@ -54,4 +54,23 @@ it("finds purchases across months only when they occur in the selected month", (
   const result = spendingPatterns([current], history);
   expect(result.repeated.map((item) => [item.name, item.count, item.amount])).toEqual([["Internet", 2, 200]]);
   expect(result.weekday + result.weekend).toBe(100);
+});
+
+it("compares equal elapsed days with three recorded months, without treating missing category history as zero", () => {
+  const expense = (id: string, category: string, amount: number, date: string): Expense => ({
+    id, item: id, amount, occurred_at: Date.parse(`${date}T12:00:00+07:00`),
+    category, category_id: category, reporter_id: null, reporter_name: null,
+    reporter_username: null, channel_id: null, external_message_id: null, source: "manual",
+  });
+  const current = [expense("1", "Food", 600, "2024-03-15"), expense("2", "New", 50, "2024-03-10"), expense("3", "Food", 1000, "2024-03-30")];
+  const history = [expense("4", "Food", 300, "2023-12-01"), expense("5", "Food", 150, "2024-01-01"), expense("6", "Food", 450, "2024-02-01"), expense("7", "Food", 900, "2024-02-28"), expense("8", "New", 10, "2024-02-01")];
+  const result = categoryBaseline("2024-03", current, history, "2024-03-15");
+  expect(result?.day).toBe(15);
+  expect(result?.categories).toEqual([
+    { name: "Food", amount: 600, average: 300, difference: 300 },
+    { name: "New", amount: 50, average: null, difference: null },
+  ]);
+  expect(categoryBaseline("2024-03", current, history, "2024-03-31")?.day).toBe(29);
+  expect(categoryBaseline("2024-03", current, history, "2024-04-01")?.day).toBeNull();
+  expect(categoryBaseline("0001-03", [], [], "2024-04-01")).toBeNull();
 });
