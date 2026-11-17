@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { ApiError } from "./api";
 import { useApp } from "./app-provider";
 import { MonthFilter } from "./month-filter";
-import { comparisonPeriods, summarizeExpenses } from "./monthly-insights";
+import { comparisonPeriods, spendingPatterns, summarizeExpenses } from "./monthly-insights";
 import { PageHeader } from "./page-header";
 import { QueryError } from "./query-error";
 import { StatCard } from "./stat-card";
@@ -67,8 +67,12 @@ export function InsightsPage() {
   const [month, setMonth] = useState(() => initialDate().slice(0, 7));
   const range = monthRange(month);
   const periods = comparisonPeriods(month);
+  const historyDate = new Date(`${range.start}T00:00:00Z`);
+  historyDate.setUTCMonth(historyDate.getUTCMonth() - 2);
+  const historyStart = month <= "0001-02" ? "0001-01-01" : historyDate.toISOString().slice(0, 10);
   const current = useSpendData({ profileId: selectedProfileId, start: range.start, end: range.end, category: "", onUnauthorized: handleUnauthorized });
   const previous = useSpendData({ profileId: month === "0001-01" ? "" : selectedProfileId, start: periods.previous.start, end: periods.previous.end, category: "", onUnauthorized: handleUnauthorized });
+  const history = useSpendData({ profileId: selectedProfileId, start: historyStart, end: range.end, category: "", onUnauthorized: handleUnauthorized });
   const budget = useQuery({
     queryKey: ["budget", selectedProfileId, month],
     queryFn: () => budgetRequest(selectedProfileId, month),
@@ -80,6 +84,7 @@ export function InsightsPage() {
   }, [budget.error, handleUnauthorized]);
 
   const total = summarizeExpenses(current.expenses, range.end);
+  const patterns = spendingPatterns(current.expenses, history.expenses);
   const comparable = summarizeExpenses(current.expenses, periods.current.end);
   const prior = summarizeExpenses(previous.expenses, periods.previous.end);
   const changes = [...new Set([...comparable.categories.keys(), ...prior.categories.keys()])].map((id) => {
@@ -91,8 +96,8 @@ export function InsightsPage() {
   const decrease = [...changes].reverse().find((item) => item.difference < 0);
   const difference = comparable.total - prior.total;
   const amount = budget.data?.amount;
-  const loading = current.loading || previous.loading;
-  const error = current.error || previous.error;
+  const loading = current.loading || previous.loading || history.loading;
+  const error = current.error || previous.error || history.error;
 
   return (
     <div className="pb-10">
@@ -109,7 +114,7 @@ export function InsightsPage() {
             {budget.isLoading && selectedProfileId ? <p>Memuat anggaran…</p> : budget.isError ? <QueryError message={budget.error.message} onRetry={budget.refetch} /> : selectedProfileId && budget.data ? <BudgetForm key={`${selectedProfileId}-${month}-${budget.data.amount}`} profile={selectedProfileId} month={month} amount={budget.data.amount} onUnauthorized={handleUnauthorized} /> : null}
           </CardContent>
         </Card>
-        {error ? <QueryError message={error} onRetry={() => { current.reload(); previous.reload(); }} /> : null}
+        {error ? <QueryError message={error} onRetry={() => { current.reload(); previous.reload(); history.reload(); }} /> : null}
         {loading ? <p>Memuat analisis…</p> : !error && selectedProfileId ? <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard label="Pengeluaran tercatat" value={rupiah(total.total)} detail={`${current.expenses.length} transaksi · ${periodLabel(range.start, range.end)}`} icon={Wallet} />
@@ -126,6 +131,25 @@ export function InsightsPage() {
               </>}
             </CardContent>
           </Card>
+          <div className="grid gap-6 xl:grid-cols-2">
+            <Card className="[--card-spacing:var(--space-5)]">
+              <CardHeader><CardTitle>Pola pengeluaran</CardTitle><CardDescription>Berdasarkan transaksi pada bulan yang dipilih, dalam waktu Jakarta.</CardDescription></CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {patterns.highestDay ? <>
+                  <p>Hari kerja: {rupiah(patterns.weekday)} · {percentage(patterns.weekday, total.total)}% dari total.</p>
+                  <p>Akhir pekan: {rupiah(patterns.weekend)} · {percentage(patterns.weekend, total.total)}% dari total.</p>
+                  <p>Pengeluaran harian terbesar: {rupiah(patterns.highestDay[1])} pada {periodLabel(patterns.highestDay[0], patterns.highestDay[0])}.</p>
+                </> : <p>Belum ada transaksi tercatat pada bulan ini.</p>}
+              </CardContent>
+            </Card>
+            <Card className="[--card-spacing:var(--space-5)]">
+              <CardHeader><CardTitle>Pembelian berulang</CardTitle><CardDescription>Barang pada bulan ini yang tercatat pada sedikitnya dua tanggal selama tiga bulan terakhir. Ini bukan kepastian langganan.</CardDescription></CardHeader>
+              <CardContent>
+                {patterns.repeated.length ? <ul className="divide-y text-sm">{patterns.repeated.map((item) => <li key={item.name} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"><span className="min-w-0 break-words font-medium">{item.name}</span><span className="text-muted-foreground">{item.count} transaksi · {rupiah(item.amount)}</span></li>)}</ul> : <p className="text-sm">Belum ada barang bulan ini yang tercatat pada dua tanggal berbeda dalam periode tersebut.</p>}
+                {patterns.repeated.length ? <p className="mt-4 text-xs text-muted-foreground">Jumlah mencakup {periodLabel(historyStart, range.end)}. Menampilkan hingga 5 barang, berdasarkan jumlah transaksi. Nama berbeda tidak digabungkan.</p> : null}
+              </CardContent>
+            </Card>
+          </div>
         </> : null}
       </div>
     </div>

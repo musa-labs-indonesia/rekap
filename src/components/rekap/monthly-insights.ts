@@ -30,3 +30,39 @@ export function summarizeExpenses(expenses: Expense[], end: string) {
   }
   return { total, largest, categories };
 }
+
+export function spendingPatterns(expenses: Expense[], history = expenses) {
+  let weekend = 0;
+  let weekday = 0;
+  const days = new Map<string, number>();
+  const items = new Map<string, { name: string; count: number; amount: number; dates: Set<string>; current: boolean }>();
+
+  for (const expense of expenses) {
+    const date = dateString(expense.occurred_at);
+    const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if (day === 0 || day === 6) weekend += expense.amount;
+    else weekday += expense.amount;
+    days.set(date, (days.get(date) ?? 0) + expense.amount);
+  }
+
+  const currentIds = new Set(expenses.map((expense) => expense.id));
+  for (const expense of history) {
+    const date = dateString(expense.occurred_at);
+    const name = expense.item.trim().replace(/\s+/g, " ");
+    const key = name.toLocaleLowerCase("id-ID");
+    if (!key) continue;
+    const item = items.get(key) ?? { name, count: 0, amount: 0, dates: new Set<string>(), current: false };
+    item.count += 1;
+    item.amount += expense.amount;
+    item.dates.add(date);
+    item.current ||= currentIds.has(expense.id);
+    items.set(key, item);
+  }
+
+  const highestDay = [...days.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  const repeated = [...items.values()]
+    .filter((item) => item.current && item.dates.size >= 2)
+    .sort((a, b) => b.count - a.count || b.amount - a.amount || a.name.localeCompare(b.name))
+    .slice(0, 5);
+  return { weekend, weekday, highestDay, repeated };
+}
