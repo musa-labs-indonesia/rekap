@@ -1,5 +1,5 @@
 export type Profile = { id: string; name: string; chat_id: string; archived: number };
-export type Category = { id: string; name: string; archived: number };
+export type Category = { id: string; name: string; description: string | null; archived: number };
 export type Expense = {
   id: string;
   item: string;
@@ -37,6 +37,13 @@ export type Channel = {
   integration_status: Integration["status"];
 };
 export type ChannelData = { integrations: Integration[]; channels: Channel[] };
+export type AgentToken = {
+  id: string;
+  name: string;
+  created_at: number;
+  last_used_at: number | null;
+};
+export type AgentData = { endpoint: string; tokens: AgentToken[] };
 
 export class ApiError extends Error {
   status: number;
@@ -103,6 +110,37 @@ export async function channelAction(
     | null;
   if (!response.ok)
     throw new ApiError(response.status, result?.error || "Perubahan tidak dapat disimpan.");
+  return result ?? {};
+}
+
+export async function fetchAgent(profileId: string): Promise<AgentData> {
+  const response = await fetch(`/api/agent?profile=${encodeURIComponent(profileId)}`);
+  if (response.status === 401) throw new ApiError(401, "Sesi berakhir. Silakan masuk lagi.");
+  const result = (await response.json().catch(() => null)) as
+    | (AgentData & { error?: string })
+    | null;
+  if (!response.ok)
+    throw new ApiError(response.status, result?.error || "Token agen tidak dapat dimuat.");
+  if (!result) throw new ApiError(response.status, "Token agen tidak dapat dimuat.");
+  return result;
+}
+
+export async function agentAction(
+  profileId: string,
+  action: string,
+  values: Record<string, unknown> = {},
+): Promise<{ token?: string }> {
+  const response = await fetch("/api/agent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, profileId, ...values }),
+  });
+  if (response.status === 401) throw new ApiError(401, "Sesi berakhir. Silakan masuk lagi.");
+  const result = (await response.json().catch(() => null)) as
+    | ({ token?: string; error?: string })
+    | null;
+  if (!response.ok)
+    throw new ApiError(response.status, result?.error || "Token agen tidak dapat disimpan.");
   return result ?? {};
 }
 

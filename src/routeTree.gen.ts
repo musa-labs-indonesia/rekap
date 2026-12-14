@@ -13,11 +13,13 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as RecoverRouteImport } from './routes/recover'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppAgentRouteImport } from './routes/_app.agent'
 import { Route as AppCategoriesRouteImport } from './routes/_app.categories'
 import { Route as AppInsightsRouteImport } from './routes/_app.insights'
 import { Route as AppIntegrationsRouteImport } from './routes/_app.integrations'
 import { Route as AppProfilesRouteImport } from './routes/_app.profiles'
 import { Route as AppTransactionsRouteImport } from './routes/_app.transactions'
+import { Route as ApiAgentRouteImport } from './routes/api/agent'
 import { Route as ApiBudgetRouteImport } from './routes/api/budget'
 import { Route as ApiChannelsRouteImport } from './routes/api/channels'
 import { Route as ApiDataRouteImport } from './routes/api/data'
@@ -46,6 +48,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAgentRoute = AppAgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCategoriesRoute = AppCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
@@ -70,6 +77,11 @@ const AppTransactionsRoute = AppTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiAgentRoute = ApiAgentRouteImport.update({
+  id: '/api/agent',
+  path: '/api/agent',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBudgetRoute = ApiBudgetRouteImport.update({
   id: '/api/budget',
@@ -116,11 +128,13 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/docs': typeof DocsRoute
   '/recover': typeof RecoverRoute
+  '/agent': typeof AppAgentRoute
   '/categories': typeof AppCategoriesRoute
   '/insights': typeof AppInsightsRoute
   '/integrations': typeof AppIntegrationsRoute
   '/profiles': typeof AppProfilesRoute
   '/transactions': typeof AppTransactionsRoute
+  '/api/agent': typeof ApiAgentRoute
   '/api/budget': typeof ApiBudgetRoute
   '/api/channels': typeof ApiChannelsRoute
   '/api/data': typeof ApiDataRoute
@@ -133,11 +147,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/recover': typeof RecoverRoute
+  '/agent': typeof AppAgentRoute
   '/categories': typeof AppCategoriesRoute
   '/insights': typeof AppInsightsRoute
   '/integrations': typeof AppIntegrationsRoute
   '/profiles': typeof AppProfilesRoute
   '/transactions': typeof AppTransactionsRoute
+  '/api/agent': typeof ApiAgentRoute
   '/api/budget': typeof ApiBudgetRoute
   '/api/channels': typeof ApiChannelsRoute
   '/api/data': typeof ApiDataRoute
@@ -153,11 +169,13 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/docs': typeof DocsRoute
   '/recover': typeof RecoverRoute
+  '/_app/agent': typeof AppAgentRoute
   '/_app/categories': typeof AppCategoriesRoute
   '/_app/insights': typeof AppInsightsRoute
   '/_app/integrations': typeof AppIntegrationsRoute
   '/_app/profiles': typeof AppProfilesRoute
   '/_app/transactions': typeof AppTransactionsRoute
+  '/api/agent': typeof ApiAgentRoute
   '/api/budget': typeof ApiBudgetRoute
   '/api/channels': typeof ApiChannelsRoute
   '/api/data': typeof ApiDataRoute
@@ -174,11 +192,13 @@ export interface FileRouteTypes {
     | '/'
     | '/docs'
     | '/recover'
+    | '/agent'
     | '/categories'
     | '/insights'
     | '/integrations'
     | '/profiles'
     | '/transactions'
+    | '/api/agent'
     | '/api/budget'
     | '/api/channels'
     | '/api/data'
@@ -191,11 +211,13 @@ export interface FileRouteTypes {
   to:
     | '/docs'
     | '/recover'
+    | '/agent'
     | '/categories'
     | '/insights'
     | '/integrations'
     | '/profiles'
     | '/transactions'
+    | '/api/agent'
     | '/api/budget'
     | '/api/channels'
     | '/api/data'
@@ -210,11 +232,13 @@ export interface FileRouteTypes {
     | '/_app'
     | '/docs'
     | '/recover'
+    | '/_app/agent'
     | '/_app/categories'
     | '/_app/insights'
     | '/_app/integrations'
     | '/_app/profiles'
     | '/_app/transactions'
+    | '/api/agent'
     | '/api/budget'
     | '/api/channels'
     | '/api/data'
@@ -230,6 +254,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DocsRoute: typeof DocsRoute
   RecoverRoute: typeof RecoverRoute
+  ApiAgentRoute: typeof ApiAgentRoute
   ApiBudgetRoute: typeof ApiBudgetRoute
   ApiChannelsRoute: typeof ApiChannelsRoute
   ApiDataRoute: typeof ApiDataRoute
@@ -270,6 +295,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/agent': {
+      id: '/_app/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AppAgentRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/categories': {
       id: '/_app/categories'
       path: '/categories'
@@ -304,6 +336,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/transactions'
       preLoaderRoute: typeof AppTransactionsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/agent': {
+      id: '/api/agent'
+      path: '/api/agent'
+      fullPath: '/api/agent'
+      preLoaderRoute: typeof ApiAgentRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/budget': {
       id: '/api/budget'
@@ -365,6 +404,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAgentRoute: typeof AppAgentRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
   AppInsightsRoute: typeof AppInsightsRoute
   AppIntegrationsRoute: typeof AppIntegrationsRoute
@@ -374,6 +414,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAgentRoute: AppAgentRoute,
   AppCategoriesRoute: AppCategoriesRoute,
   AppInsightsRoute: AppInsightsRoute,
   AppIntegrationsRoute: AppIntegrationsRoute,
@@ -388,6 +429,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DocsRoute: DocsRoute,
   RecoverRoute: RecoverRoute,
+  ApiAgentRoute: ApiAgentRoute,
   ApiBudgetRoute: ApiBudgetRoute,
   ApiChannelsRoute: ApiChannelsRoute,
   ApiDataRoute: ApiDataRoute,

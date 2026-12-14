@@ -1,4 +1,4 @@
-import { categoryKey } from "./category";
+import { categoryKey, defaultCategories } from "./category";
 
 type Payload = Record<string, unknown>;
 
@@ -64,10 +64,12 @@ export async function spending(request: Request, db: D1Database): Promise<Respon
         db
           .prepare("INSERT INTO profiles (id, name, chat_id, created_at) VALUES (?, ?, ?, ?)")
           .bind(profile, name, chatId, Date.now()),
-        ...["makan", "transport", "belanja", "tagihan"].map((name) =>
+        ...defaultCategories.map((category) =>
           db
-            .prepare("INSERT INTO categories (id, profile_id, name, name_key) VALUES (?, ?, ?, ?)")
-            .bind(id(), profile, name, categoryKey(name)),
+            .prepare(
+              "INSERT INTO categories (id, profile_id, name, name_key, description) VALUES (?, ?, ?, ?, ?)",
+            )
+            .bind(id(), profile, category.name, categoryKey(category.name), category.description),
         ),
       ]);
       return Response.json({ id: profile });
@@ -134,18 +136,20 @@ export async function spending(request: Request, db: D1Database): Promise<Respon
   }
   if (action === "createCategory" || action === "renameCategory") {
     const name = text(body.name);
+    const description = text(body.description);
     if (!name || name.includes(",") || name.length > 100) return bad("Nama kategori tidak valid.");
+    if (description.length > 500) return bad("Deskripsi kategori tidak valid.");
     try {
       if (action === "createCategory") {
         const result = await db
-          .prepare("INSERT INTO categories (id, profile_id, name, name_key) VALUES (?, ?, ?, ?) ON CONFLICT(profile_id, name_key) DO UPDATE SET name = excluded.name, archived = 0 WHERE categories.archived = 1")
-          .bind(id(), profileId, name, categoryKey(name))
+          .prepare("INSERT INTO categories (id, profile_id, name, name_key, description) VALUES (?, ?, ?, ?, ?) ON CONFLICT(profile_id, name_key) DO UPDATE SET name = excluded.name, description = excluded.description, archived = 0 WHERE categories.archived = 1")
+          .bind(id(), profileId, name, categoryKey(name), description || null)
           .run();
         if (!result.meta.changes) return bad("Kategori sudah ada atau tidak dapat disimpan.");
       } else
         await db
-          .prepare("UPDATE categories SET name = ?, name_key = ? WHERE id = ? AND profile_id = ?")
-          .bind(name, categoryKey(name), text(body.categoryId), profileId)
+          .prepare("UPDATE categories SET name = ?, name_key = ?, description = ? WHERE id = ? AND profile_id = ?")
+          .bind(name, categoryKey(name), description || null, text(body.categoryId), profileId)
           .run();
       return Response.json({ ok: true });
     } catch {
