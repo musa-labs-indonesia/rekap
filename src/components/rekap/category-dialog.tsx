@@ -12,8 +12,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { ApiError, postAction } from "./api";
 import type { Category } from "./api";
 import { queryKeys } from "./query-keys";
@@ -34,10 +35,11 @@ export function CategoryDialog({
   const queryClient = useQueryClient();
   const [error, setError] = useState("");
   const mutation = useMutation({
-    mutationFn: (name: string) =>
+    mutationFn: (values: { name: string; description: string }) =>
       postAction(profileId, category ? "renameCategory" : "createCategory", {
         ...(category ? { categoryId: category.id } : {}),
-        name,
+        name: values.name,
+        description: values.description,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.spendProfile(profileId) });
@@ -58,7 +60,10 @@ export function CategoryDialog({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    mutation.mutate(String(form.get("name") ?? ""));
+    mutation.mutate({
+      name: String(form.get("name") ?? ""),
+      description: String(form.get("description") ?? ""),
+    });
   }
 
   function handleOpenChange(value: boolean) {
@@ -75,10 +80,10 @@ export function CategoryDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{category ? "Ubah nama kategori" : "Kategori baru"}</DialogTitle>
+          <DialogTitle>{category ? "Ubah kategori" : "Kategori baru"}</DialogTitle>
           <DialogDescription>
             {category
-              ? "Nama baru juga muncul pada transaksi lama."
+              ? "Perubahan nama dan deskripsi juga terlihat oleh agen."
               : "Kategori dapat dipilih untuk transaksi baru. Nama yang pernah dihapus akan diaktifkan kembali."}
           </DialogDescription>
         </DialogHeader>
@@ -99,6 +104,18 @@ export function CategoryDialog({
                 defaultValue={category?.name}
                 required
               />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="category-description">Deskripsi untuk agen</FieldLabel>
+              <Textarea
+                id="category-description"
+                name="description"
+                defaultValue={category?.description ?? ""}
+                maxLength={500}
+              />
+              <FieldDescription>
+                Jelaskan isi kategori agar agen dapat memilih kategori yang tepat saat membaca struk.
+              </FieldDescription>
             </Field>
           </FieldGroup>
         </form>

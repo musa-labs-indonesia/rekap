@@ -4,6 +4,7 @@ import type { MouseEvent, ReactNode } from "react";
 import {
   ArrowRight,
   BookOpen,
+  Bot,
   Check,
   ChevronRight,
   Info,
@@ -72,6 +73,11 @@ const sections = [
     id: "kanal",
     label: "Hubungkan kanal",
     icon: Settings,
+  },
+  {
+    id: "agen",
+    label: "Agen (MCP)",
+    icon: Bot,
   },
   { id: "pembaruan", label: "Pembaruan dan cadangan", icon: Settings },
   {
@@ -175,7 +181,12 @@ const websiteFeatures = [
   {
     title: "Kategori",
     description:
-      "Tambah, ubah nama, atau arsipkan kategori. Kategori arsip tetap ada di transaksi lama.",
+      "Tambah, ubah nama, atau arsipkan kategori. Deskripsi kategori membantu agen memilih kategori yang tepat. Kategori arsip tetap ada di transaksi lama.",
+  },
+  {
+    title: "Agen",
+    description:
+      "Buat token MCP untuk profil aktif, lalu hubungkan agen AI untuk mencatat transaksi dari teks atau foto struk.",
   },
   {
     title: "Kata sandi",
@@ -812,6 +823,49 @@ function Docs() {
                   aktif jika terhubung.
                 </ListItem>
               </ul>
+            </Section>
+
+            <Section id="agen" title="Agen (MCP)">
+              <p>
+                Rekap menyediakan server MCP di <InlineCode>/api/mcp</InlineCode>.
+                Buka <strong>Agen</strong> di menu situs, pilih profil aktif, lalu
+                buat token. Token hanya berlaku untuk profil itu.
+              </p>
+              <ol className="space-y-4">
+                <NumberedItem number="1">
+                  Tambahkan server MCP di agen dengan URL{" "}
+                  <InlineCode>https://ORIGIN/api/mcp</InlineCode> dan header{" "}
+                  <InlineCode>Authorization: Bearer TOKEN</InlineCode>.
+                </NumberedItem>
+                <NumberedItem number="2">
+                  Minta agen memanggil <InlineCode>list_categories</InlineCode>{" "}
+                  untuk membaca kategori dan deskripsinya.
+                </NumberedItem>
+                <NumberedItem number="3">
+                  Minta agen mencatat satu transaksi dengan{" "}
+                  <InlineCode>add_expense</InlineCode>, atau beberapa transaksi
+                  dengan <InlineCode>add_expenses</InlineCode>.
+                </NumberedItem>
+              </ol>
+              <p>
+                Untuk struk, kirim foto ke agen. Agen membaca setiap item dan
+                jumlah dari gambar, lalu memanggil{" "}
+                <InlineCode>add_expenses</InlineCode> dengan satu baris per item.
+                Jumlah harus rupiah bulat. Tanggal memakai zona Asia/Jakarta dan
+                format YYYY-MM-DD.
+              </p>
+              <p>
+                Untuk pertanyaan seperti kapan terakhir membeli jelly, agen
+                memanggil <InlineCode>search_expenses</InlineCode> dengan nama
+                item dan periode. Untuk total per periode atau per kategori,
+                agen memanggil <InlineCode>spending_summary</InlineCode>.
+              </p>
+              <Callout title="Batas">
+                <InlineCode>add_expenses</InlineCode> menerima 1 sampai 100 baris.
+                Jika satu kategori tidak ada, seluruh panggilan dibatalkan. Agen
+                tidak membuat kategori baru; tambahkan kategori di halaman
+                Kategori.
+              </Callout>
             </Section>
 
             <Section id="pembaruan" title="Pembaruan dan cadangan">

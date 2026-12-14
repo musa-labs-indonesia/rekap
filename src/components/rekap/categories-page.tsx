@@ -108,7 +108,14 @@ export function CategoriesPage() {
               <ul className="grid gap-x-8 md:grid-cols-2">
                 {activeCategories.map((category) => (
                   <li key={category.id} className="flex min-w-0 items-center justify-between gap-3 border-b py-3">
-                    <span className="truncate text-sm font-medium">{category.name}</span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{category.name}</p>
+                      {category.description ? (
+                        <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                          {category.description}
+                        </p>
+                      ) : null}
+                    </div>
                     {!archivedProfile ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -120,7 +127,7 @@ export function CategoriesPage() {
                           <DropdownMenuGroup>
                             <DropdownMenuItem onSelect={() => openCategory(category)}>
                               <Pencil />
-                              Ubah nama
+                              Ubah
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               variant="destructive"

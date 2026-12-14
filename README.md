@@ -59,6 +59,14 @@ The website supports manual entries, historical dates, profile and category mana
 
 CSV export prefixes an apostrophe to values that could be interpreted as spreadsheet formulas. Import preserves that apostrophe because it cannot tell whether it was part of the original value.
 
+## Agen (MCP)
+
+Rekap provides an MCP server at `/api/mcp`. Open **Agen** in the website, select a profile, and create a token. Send the token in an `Authorization: Bearer <token>` header. A token can only read categories and add expenses for its profile. Tokens are shown once, and a profile can have up to 10 active tokens.
+
+The server exposes `list_categories`, `add_expense`, `add_expenses`, `search_expenses`, and `spending_summary`. `add_expenses` accepts 1 to 100 rows and saves all rows or none. Send one row per receipt line item. Amounts are positive whole rupiah. Dates use Asia/Jakarta and the format `YYYY-MM-DD`; if you omit the date, Rekap uses today. Category descriptions help the agent classify receipt items. To add a receipt, send the image to the agent. The agent reads each item and calls `add_expenses`. Rekap does not create categories from a tool call.
+
+Use `search_expenses` for questions such as when an item was last bought. Use `spending_summary` for totals over a period, optionally grouped by category. Both tools are read-only and use the token's profile.
+
 ## Recovery
 
 Send `/forgot_password` to the bot in a private chat from the trusted Telegram account. The link expires in ten minutes and can be used once. Do not share it.

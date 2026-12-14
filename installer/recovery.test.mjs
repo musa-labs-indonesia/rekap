@@ -11,6 +11,7 @@ test('Installer update recovery uses new names and tags after uncertain uploads'
     .replace(/("path": "0003_reporter\.sql",[\s\S]*?"autoUpdate": )false/, '$1true')
     .replace(/("path": "0004_channels\.sql",[\s\S]*?"autoUpdate": )false/, '$1true')
     .replace(/("path": "0005_channel_actions\.sql",[\s\S]*?"autoUpdate": )false/, '$1true')
+    .replace('var artifactId = artifact.id;', "artifact.migrations = artifact.migrations.filter(migration => migration.path <= '0005_channel_actions.sql');\nvar artifactId = artifact.id;")
   assert.notEqual(script, source)
   const accountId = 'b'.repeat(32)
   const databaseId = '11111111-2222-4333-8444-555555555555'

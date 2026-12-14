@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
+  Bot,
   ChartNoAxesCombined,
   Cable,
   CircleAlert,
@@ -136,6 +137,12 @@ function ShellContent() {
       label: "Integrasi",
       icon: Cable,
       active: pathname.startsWith("/integrations"),
+    },
+    {
+      to: "/agent",
+      label: "Agen",
+      icon: Bot,
+      active: pathname.startsWith("/agent"),
     },
   ] as const;
 
