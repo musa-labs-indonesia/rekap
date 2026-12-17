@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApp } from "./app-provider";
 import { ApiError, agentAction, fetchAgent } from "./api";
 import type { AgentToken } from "./api";
@@ -34,6 +35,44 @@ function formatDate(value: number) {
   return dateFormat.format(value);
 }
 
+type AgentSetup = {
+  value: string;
+  label: string;
+  instruction: string;
+  build: (endpoint: string, token: string) => string;
+};
+
+const agentSetups: AgentSetup[] = [
+  {
+    value: "hermes",
+    label: "Hermes",
+    instruction: "Tempel di chat Hermes.",
+    build: (endpoint, token) =>
+      `Add an MCP server named "rekap" to my Hermes agent. It is a remote MCP server over Streamable HTTP at ${endpoint}. Use the HTTP header "Authorization: Bearer ${token}" for authentication. After you add it, list the available Rekap tools.`,
+  },
+  {
+    value: "openclaw",
+    label: "OpenClaw",
+    instruction: "Tempel di chat OpenClaw.",
+    build: (endpoint, token) =>
+      `Add an MCP server named "rekap" to my OpenClaw agent. It is a remote MCP server over Streamable HTTP at ${endpoint}. Use the HTTP header "Authorization: Bearer ${token}" for authentication. After you add it, list the available Rekap tools.`,
+  },
+  {
+    value: "grok",
+    label: "Grok Bot",
+    instruction: "Tempel di chat Grok Bot.",
+    build: (endpoint, token) =>
+      `Add a custom MCP connector named "Rekap" to my Grok Bot. Use Remote HTTPS with the Streamable HTTP server at ${endpoint}. Use the HTTP header "Authorization: Bearer ${token}" for authentication. After you add it, list the available Rekap tools.`,
+  },
+  {
+    value: "muse",
+    label: "Meta Muse",
+    instruction: "Tempel di chat Muse.",
+    build: (endpoint, token) =>
+      `Build a custom connector to Rekap. It is a remote MCP server over Streamable HTTP at ${endpoint}. Use the HTTP header "Authorization: Bearer ${token}" for authentication. The server exposes list_categories, add_expense, add_expenses, search_expenses, and spending_summary. List the tools, then save this as a reusable skill named "rekap".`,
+  },
+];
+
 function InlineCode({ children }: { children: ReactNode }) {
   return (
     <code className="rounded-md border border-border bg-secondary/60 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
@@ -44,6 +83,9 @@ function InlineCode({ children }: { children: ReactNode }) {
 
 function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    setCopied(false);
+  }, [value]);
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
@@ -327,6 +369,49 @@ export function AgentPage() {
             </CardContent>
           </Card>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Prompt agen</CardTitle>
+            <CardDescription>
+              Pilih agen, lalu salin prompt. Buat token dulu agar token masuk ke prompt. Prompt
+              ini berisi token. Jangan bagikan.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="hermes" className="gap-4">
+              <TabsList className="grid w-full grid-cols-4">
+                {agentSetups.map((setup) => (
+                  <TabsTrigger
+                    key={setup.value}
+                    value={setup.value}
+                    className="text-xs sm:text-sm"
+                  >
+                    {setup.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {agentSetups.map((setup) => {
+                const prompt = setup.build(endpoint || "<URL server>", newToken || "<TOKEN>");
+                return (
+                  <TabsContent key={setup.value} value={setup.value}>
+                    <div className="flex flex-col gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <p className="min-w-0 text-sm font-medium">{setup.instruction}</p>
+                        <CopyButton value={endpoint ? prompt : ""} />
+                      </div>
+                      <div className="overflow-hidden rounded-xl border border-border bg-secondary/40">
+                        <pre className="whitespace-pre-wrap break-words p-4 font-mono text-xs leading-5">
+                          <code>{prompt}</code>
+                        </pre>
+                      </div>
+                    </div>
+                  </TabsContent>
+                );
+              })}
+            </Tabs>
+          </CardContent>
+        </Card>
       </div>
 
       <ConfirmDialog
